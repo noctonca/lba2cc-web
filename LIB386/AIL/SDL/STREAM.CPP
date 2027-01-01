@@ -154,50 +154,34 @@ static U32 NextPutBytes(const ProducerData *d, U32 frameBytes) {
     return count > PRODUCER_PUT_BYTES ? PRODUCER_PUT_BYTES / frameBytes * frameBytes : count;
 }
 
-static int AILCALL ProducerThread(void *userdata) {
-    Crash_PrepareThread();
-    ProducerData *d = (ProducerData *)userdata;
-    const U32 frameBytes = SourceFrameBytes(d->source);
-    bool failed = false;
-    while (!AIL_AtomicGet(&decodeStop)) {
-        if (d->offset == d->bytes) {
-            int result = d->source->Read(&d->pcm, &d->bytes);
-            d->offset = 0;
-            if (result <= 0) {
-                if (result < 0) {
-                    AIL_Log("SDL AIL: music streaming failed: %s", AIL_GetError());
-                    failed = true;
-                }
-                break;
-            }
-        }
-        U32 count = NextPutBytes(d, frameBytes);
-        int queued = AILAudio_Queued(stream);
-        if (queued < 0) {
-            failed = true;
-            break;
-        }
-        int waitMs = Stream_QueueWaitMs((U32)queued, count, d->source->spec.freq, (int)frameBytes);
-        if (waitMs) {
-            AIL_AtomicSet(&producerWaiting, 1);
-            int waited = AIL_WaitSemaphoreTimeout(decodeWake, waitMs);
-            AIL_AtomicSet(&producerWaiting, 0);
-            if (waited < 0) {
-                AIL_Log("SDL AIL: music queue wait failed: %s", AIL_GetError());
-                failed = true;
-                break;
-            }
-            continue;
-        }
-        if (AIL_AtomicGet(&decodeStop))
-            break;
-        if (!AILAudio_Put(stream, d->pcm + d->offset, (int)count)) {
-            failed = true;
-            break;
-        }
-        AIL_AtomicAdd(&streamPushedBytes, (int)count);
-        d->offset += count;
+/* One turn of the producer: 0 = more to do now, a positive number = the queue is full for
+   that many ms, -1 = the track has ended, -2 = it failed. */
+static int ProducerStep(ProducerData *d, U32 frameBytes) {
+    if (d->offset == d->bytes) {
+        int result = d->source->Read(&d->pcm, &d->bytes);
+        d->offset = 0;
+        if (result < 0)
+            AIL_Log("SDL AIL: music streaming failed: %s", AIL_GetError());
+        if (result <= 0)
+            return result < 0 ? -2 : -1;
     }
+    U32 count = NextPutBytes(d, frameBytes);
+    int queued = AILAudio_Queued(stream);
+    if (queued < 0)
+        return -2;
+    int waitMs = Stream_QueueWaitMs((U32)queued, count, d->source->spec.freq, (int)frameBytes);
+    if (waitMs)
+        return waitMs;
+    if (AIL_AtomicGet(&decodeStop))
+        return 0;
+    if (!AILAudio_Put(stream, d->pcm + d->offset, (int)count))
+        return -2;
+    AIL_AtomicAdd(&streamPushedBytes, (int)count);
+    d->offset += count;
+    return 0;
+}
+
+static void ProducerEnd(ProducerData *d, bool failed) {
     if (failed)
         AIL_Log("SDL AIL: music producer stopped after an error");
     delete d->source;
@@ -209,6 +193,32 @@ static int AILCALL ProducerThread(void *userdata) {
     if (!AIL_AtomicGet(&decodeStop))
         AILAudio_Flush(stream);
     AIL_AtomicSet(&decodeActive, 0);
+}
+
+
+static int AILCALL ProducerThread(void *userdata) {
+    Crash_PrepareThread();
+    ProducerData *d = (ProducerData *)userdata;
+    const U32 frameBytes = SourceFrameBytes(d->source);
+    bool failed = false;
+    while (!AIL_AtomicGet(&decodeStop)) {
+        int result = ProducerStep(d, frameBytes);
+        if (result < 0) {
+            failed = result == -2;
+            break;
+        }
+        if (result > 0) {
+            AIL_AtomicSet(&producerWaiting, 1);
+            int waited = AIL_WaitSemaphoreTimeout(decodeWake, result);
+            AIL_AtomicSet(&producerWaiting, 0);
+            if (waited < 0) {
+                AIL_Log("SDL AIL: music queue wait failed: %s", AIL_GetError());
+                failed = true;
+                break;
+            }
+        }
+    }
+    ProducerEnd(d, failed);
     return 0;
 }
 
