@@ -435,9 +435,7 @@ S32 Acf_IsPlaying(void) {
    player had skipped it. The screen is left as a played one leaves it, black,
    since every caller reveals the next scene with its own fade-in. 1997 quit
    here and asked for the CD, which was the usual reason then. */
-static S32 PassOverMovie(const char *name) {
-    Log_Error("Video '%s' cannot be played, going on without it", name);
-
+static S32 LeaveMovieBlack(void) {
     SetBlackPal();
     BoxReset();
     Cls();
@@ -449,6 +447,11 @@ static S32 PassOverMovie(const char *name) {
     Renderer_OweRedraw();
     s_playacf_playing = 0;
     return 0;
+}
+
+static S32 PassOverMovie(const char *name) {
+    Log_Error("Video '%s' cannot be played, going on without it", name);
+    return LeaveMovieBlack();
 }
 #endif
 
@@ -473,18 +476,17 @@ S32 PlayAcf(const char *name) {
 
         ListVarGame[FLAG_ACF + (n / 16)] |= (S16)(1 << (n & 15));
 
+        StopMusic();
+        HQ_PauseSamples();
+
         if (!PathAcf[0]) {
             /* No movie bank installed (InitAcf() leaves the path empty when
                there is no video/). The flag above is already set, so scripts
                see the cutscene the way they would one the player skipped. */
             if (VideoLogIsEnabled())
                 Log_Info("[VIDEO] PlayAcf: no movie bank, skipping '%s'", name);
-            s_playacf_playing = 0;
-            return 0;
+            return LeaveMovieBlack();
         }
-
-        StopMusic();
-        HQ_PauseSamples();
 
         smk smkObject = Video_OpenSource(PathAcf, n);
         if (!smkObject) {

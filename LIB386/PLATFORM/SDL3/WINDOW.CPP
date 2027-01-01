@@ -1,7 +1,4 @@
 #include "PRIVATE.H"
-#ifdef __EMSCRIPTEN__
-#include "WEB.H"
-#endif
 
 #ifdef LBA2_SDL3_GPU_RENDERER
 #include <GPU/GPURENDERER_BACKEND.H>
@@ -11,17 +8,6 @@
 #include <SYSTEM/ANDROID.H>
 
 #include <assert.h>
-
-/* SDL's renderer has no vsync to ask for in a browser and imitates one at 60 Hz with a
-   sleep; Web_Presented waits for the browser's own frame instead. */
-static int RenderVSync(bool enabled) {
-#ifdef __EMSCRIPTEN__
-    (void)enabled;
-    return 0;
-#else
-    return enabled ? 1 : 0;
-#endif
-}
 
 namespace {
 bool s_initialized = false;
@@ -122,17 +108,6 @@ bool PresentTexture(void) {
     return true;
 }
 
-#ifdef __EMSCRIPTEN__
-/* The page takes its whole stage fullscreen, and only on a player's press; SDL's own
-   request would resize the canvas and be refused at boot. */
-bool SetNativeFullscreen(SDL_Window *, bool fullscreen) {
-    Web_SetFullscreen(fullscreen);
-    return true;
-}
-#else
-bool SetNativeFullscreen(SDL_Window *window, bool fullscreen) { return SDL_SetWindowFullscreen(window, fullscreen); }
-#endif
-
 bool CoerceFullscreen(bool fullscreen) {
     return g_platform.capabilities.windowed ? fullscreen : true;
 }
@@ -183,9 +158,7 @@ SDL_Window *CreateNativeWindow(int x, int y, int width, int height, bool fullscr
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
 #else
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
-#ifndef __EMSCRIPTEN__
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, fullscreen);
-#endif
     /* Without this a scaled display (macOS Retina, a Wayland output with a
        scale factor) hands the renderer a drawable in points and the system
        resamples the result up to the panel, on top of the present filter.
@@ -202,7 +175,7 @@ SDL_Window *CreateNativeWindow(int x, int y, int width, int height, bool fullscr
                      width, height, SDL_GetError());
         return NULL;
     }
-    if (s_fullscreen && !SetNativeFullscreen(window, true)) {
+    if (s_fullscreen && !SDL_SetWindowFullscreen(window, true)) {
         Platform_Log(PLATFORM_LOG_WARN, "Unable to switch SDL window to fullscreen.\n"
                                         "\tSDL message: %s",
                      SDL_GetError());
@@ -220,7 +193,7 @@ bool AttachSoftwarePresent(uint32_t width, uint32_t height) {
                      SDL_GetError());
         return false;
     }
-    SDL_SetRenderVSync(s_renderer, RenderVSync(s_vsync));
+    SDL_SetRenderVSync(s_renderer, s_vsync ? 1 : 0);
     s_texture = SDL_CreateTexture(s_renderer, SDL_PIXELFORMAT_ARGB8888,
                                   SDL_TEXTUREACCESS_STREAMING, width, height);
     if (s_texture == NULL) {
@@ -539,7 +512,7 @@ void SDL3_SetFullscreen(bool fullscreen) {
         changed = s_fullscreenProbe(s_window, fullscreen);
     else
 #endif
-        changed = SetNativeFullscreen(s_window, fullscreen);
+        changed = SDL_SetWindowFullscreen(s_window, fullscreen);
     if (!changed) {
         Platform_Log(PLATFORM_LOG_WARN, "Unable to change SDL fullscreen state to %d.\n"
                                         "\tSDL message: %s",
@@ -553,16 +526,13 @@ void SDL3_SetFullscreen(bool fullscreen) {
 
 bool SDL3_GetFullscreen(void) { return s_fullscreen; }
 bool SDL3_IsFullscreen(void) {
-#ifdef __EMSCRIPTEN__
-    return Web_IsFullscreen();
-#endif
     return s_window && ((SDL_GetWindowFlags(s_window) & SDL_WINDOW_FULLSCREEN) != 0);
 }
 
 void SDL3_SetVSync(bool enabled) {
     s_vsync = enabled;
     if (s_renderer)
-        SDL_SetRenderVSync(s_renderer, RenderVSync(enabled));
+        SDL_SetRenderVSync(s_renderer, enabled ? 1 : 0);
 }
 
 bool SDL3_SetPresentFilter(PlatformPresentFilter mode) {
@@ -641,13 +611,7 @@ bool SDL3_Present(const PlatformFrame *frame) {
         Platform_Log(PLATFORM_LOG_ERROR, "Unable to upload presentation texture: %s", SDL_GetError());
         return false;
     }
-#ifdef __EMSCRIPTEN__
-    const bool presented = converted && PresentTexture();
-    Web_Presented(s_vsync);
-    return presented;
-#else
     return converted && PresentTexture();
-#endif
 }
 
 bool SDL3_SetSurface(PlatformSurfaceKind kind) {
@@ -770,9 +734,6 @@ void *SDL3_GLProcAddress(const char *name) {
 void SDL3_GLSwap(void) {
     if (s_glContext != NULL && s_window != NULL)
         SDL_GL_SwapWindow(s_window);
-#ifdef __EMSCRIPTEN__
-    Web_Presented(s_vsync);
-#endif
 }
 
 bool SDL3_GLSetSwapInterval(int32_t interval) {
