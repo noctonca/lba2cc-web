@@ -100,6 +100,8 @@ PLATFORM_MACROS = (
     "__ANDROID__",
     "__SWITCH__",
     "__vita__",
+    "__EMSCRIPTEN__",
+    "__wasm__",
     "__linux__",
     "__unix__",
     "__unix",
