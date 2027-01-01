@@ -11,7 +11,8 @@ if(LBA2_WEB_NODE)
 else()
     # The runtime stays up after exit(): tearing it down while ASYNCIFY has the stack
     # suspended throws out of every later callback.
-    list(APPEND _web -Wl,--wrap=exit -sFORCE_FILESYSTEM -lidbfs.js -sINVOKE_RUN=0 -sEXIT_RUNTIME=0
+    # $Browser: SDL's 2D canvas, its way out where the browser refuses WebGL, calls it.
+    list(APPEND _web "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=\$Browser" -Wl,--wrap=exit -sFORCE_FILESYSTEM -lidbfs.js -sINVOKE_RUN=0 -sEXIT_RUNTIME=0
         -sEXPORTED_RUNTIME_METHODS=FS,ENV,IDBFS,callMain -sEXPORTED_FUNCTIONS=_main)
     if(LBA2_WEB_STACK_SWITCH STREQUAL "jspi")
         list(APPEND _web -sJSPI)

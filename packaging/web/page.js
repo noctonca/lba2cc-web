@@ -42,7 +42,7 @@
   function fullscreen(on) {
     if (on === !!document.fullscreenElement || !document.fullscreenEnabled) return;
     if (!on) { document.exitFullscreen(); return; }
-    if (!running || (navigator.userActivation && !navigator.userActivation.isActive)) return;
+    if (!running || Module._Web_Frames() < 5 || (navigator.userActivation && !navigator.userActivation.isActive)) return;
     $('stage').requestFullscreen().then(function () {
       if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(function () {});
     }, function (err) { console.warn('fullscreen: ' + err); });
@@ -215,6 +215,17 @@
       say('Restored ' + saves + (saves === 1 ? ' save.' : ' saves.'));
     } catch (err) { say('Could not read that backup: ' + (err.message || err), true); }
   };
+
+  /* A script error that stops the picture must not leave a black page. */
+  function broke(what) {
+    if (!running) return;
+    var at = Module._Web_Frames();
+    setTimeout(function () {
+      if (running && Module._Web_Frames() === at) { window.webAbort = String(what); say('The game stopped: ' + what, true); stopped(); }
+    }, 2000);
+  }
+  window.addEventListener('error', function (e) { broke(e.message); });
+  window.addEventListener('unhandledrejection', function (e) { broke(e.reason); });
 
   window.addEventListener('beforeunload', function (e) { if (running) e.preventDefault(); });
 

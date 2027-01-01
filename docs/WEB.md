@@ -45,5 +45,7 @@ for Node on the real file system, which runs `tests/automation`.
   fillers want rounding toward zero. `POLYREAL.H` truncates its conversions by
   hand; the divisions still round to nearest, so a few pixels differ.
 - **The software renderer only.** The OpenGL renderer does not start yet.
+- **WebGL is used when the browser allows it.** Some refuse it or ask first
+  (LibreWolf); the game then draws on a plain 2D canvas.
 - **Fullscreen** needs a press on the page's button or the menu's row, and iPhones
   have none.
