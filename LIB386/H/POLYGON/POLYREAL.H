@@ -45,12 +45,12 @@ class PolyTruncateScope {
     PolyTruncateScope &operator=(const PolyTruncateScope &);
 };
 
-#elif defined(__EMSCRIPTEN__)
+#elif defined(LBA2_NO_ROUNDING_MODES)
 
-/* WebAssembly has no rounding modes: fesetround answers success and changes nothing, so
-   lrint inside the scope would round to nearest. The fillers convert only inside the scope,
-   so truncate here. What this cannot give is the arithmetic itself rounded toward zero; a
-   quotient may differ in its last bit. */
+/* A host without rounding modes (WebAssembly): lrint inside the scope would round to
+   nearest. The fillers convert only inside the scope, so truncate here. What this cannot
+   give is the arithmetic itself rounded toward zero; a quotient may differ in its last
+   bit. */
 typedef X87_REAL POLY_REAL;
 
 static inline S32 PolyFistp(POLY_REAL v) {

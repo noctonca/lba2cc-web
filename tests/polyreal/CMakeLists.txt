@@ -8,6 +8,13 @@ set_target_properties(test_polyreal PROPERTIES CXX_STANDARD 11)
 add_test(NAME test_polyreal COMMAND test_polyreal)
 register_host_test(test_polyreal)
 
+add_executable(test_polyreal_no_modes test_polyreal_no_modes.cpp)
+target_include_directories(test_polyreal_no_modes PRIVATE ${CMAKE_SOURCE_DIR}/LIB386/H ${CMAKE_SOURCE_DIR}/tests)
+target_compile_definitions(test_polyreal_no_modes PRIVATE LBA2_NO_ROUNDING_MODES)
+set_target_properties(test_polyreal_no_modes PROPERTIES CXX_STANDARD 11)
+add_test(NAME test_polyreal_no_modes COMMAND test_polyreal_no_modes)
+register_host_test(test_polyreal_no_modes)
+
 # What the fillers draw, on the host's own branch and on the portable one, which
 # is the x87 on Linux and Windows. A test run on a device has no CMake to start
 # the programs with, and an ARM one has only the portable branch.

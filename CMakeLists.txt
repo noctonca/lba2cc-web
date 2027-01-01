@@ -186,6 +186,12 @@ if(NOT MSVC)
     add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-fno-strict-aliasing>)
 endif()
 
+# WebAssembly only rounds to nearest: fesetround reports success and changes nothing
+# (LIB386/H/POLYGON/POLYREAL.H).
+if(EMSCRIPTEN)
+    add_compile_definitions(LBA2_NO_ROUNDING_MODES=1)
+endif()
+
 # No fused multiply-add. Where long double is not the x87's, the float 3D
 # routines round with an inline add of 1.5 * 2^52 (LIB386/H/3D/X87REAL.H), and
 # GCC's default -ffp-contract=fast fuses a projection's multiply into that add:
