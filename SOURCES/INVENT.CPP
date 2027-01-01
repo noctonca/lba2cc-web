@@ -13,6 +13,7 @@
 #include <GPU/GPURENDERER.H> /* GpuRenderer_SetOverlayOpaqueRect: modal UI region */
 #include <SVGA/SCREEN.H>
 #include <SVGA/VIDEO.H>
+#include <PLATFORM/PLATFORM.H>
 #include <SYSTEM/KEYBOARD.H>
 #include <SYSTEM/KEYBOARD_KEYS.H>
 #include <stdint.h>
@@ -2593,6 +2594,8 @@ void GereArdoise() {
                 /* Non-presenting wait: mint its own time (docs/TIMING.md). */
                 Timer_FixedDtPump();
                 ManageTime();
+                if (!Timer_FixedDtActive())
+                    g_platform.system.delay_ms(1); /* no busy wait */
             }
 
             InitWaitNoInput(Input);
@@ -2614,6 +2617,8 @@ void GereArdoise() {
                 /* Non-presenting wait: mint its own time (docs/TIMING.md). */
                 Timer_FixedDtPump();
                 ManageTime();
+                if (!Timer_FixedDtActive())
+                    g_platform.system.delay_ms(1); /* no busy wait */
             }
 
             InitWaitNoInput(Input);

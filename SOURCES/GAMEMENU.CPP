@@ -5933,6 +5933,8 @@ S32 AdelineLogo(void) {
 
         while (TimerSystemHR <= timer) {
             ManageTime();
+            if (!Timer_FixedDtActive())
+                g_platform.system.delay_ms(1); /* no busy wait */
         }
 
         //              PlaySample( PtrZBuffer, SAMPLE_LOGO, 0x1000, 1, volume, 64 ) ;
