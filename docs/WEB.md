@@ -24,14 +24,18 @@ its source.
   that only pump events. Emscripten's ASYNCIFY suspends the C stack across each
   of those. `LBA2_WEB_STACK_SWITCH=jspi` uses the browser's own stack switching
   instead: smaller, but newer browsers only.
-- **Music** is fed after each of those turns instead of from a thread
+- **Music** is fed from the audio device's callback instead of from a thread
   (`PumpProducer` in `LIB386/AIL/SDL/STREAM.CPP`).
+- **Leaving.** Emscripten drops `atexit()` handlers in a page, and the engine saves its
+  settings in one, so `WEB.CPP` keeps them and runs them on `exit()`. A hidden or
+  closed tab saves the settings through the suspend handler, as on a console.
 - **The game files** are handed over by `packaging/web/page.js`. Small ones are
   copied into memory. Films, voices and disc images stay on disk and are read as
   the game asks (`diskfile.js`).
-- **Saves and settings** are in the browser's storage for the site, under
-  `/user`. The page backs up and restores them as a `.zip`.
-- **Arguments for tests:** `?arg=` adds one command-line argument, repeatable,
+- **Saves and settings** are in the browser's storage for the site (the user folder,
+  `/lba2cc-user`). The page backs up and restores them as a `.zip`. Only one tab can
+  have the game open: each writes back its whole set, so two would undo each other.
+- **Arguments for tests**, on localhost only: `?arg=` adds one command-line argument, repeatable,
   and `?env=NAME=VALUE` an environment variable.
 
 `-DLBA2_WEB_NODE=ON` with the null platform and sound backends builds the engine
@@ -47,5 +51,4 @@ for Node on the real file system, which runs `tests/automation`.
 - **The software renderer only.** The OpenGL renderer does not start yet.
 - **WebGL is used when the browser allows it.** Some refuse it or ask first
   (LibreWolf); the game then draws on a plain 2D canvas.
-- **Fullscreen** needs a press on the page's button or the menu's row, and iPhones
-  have none.
+- **Fullscreen** is the page's button, not a row in the menu, and iPhones have none.

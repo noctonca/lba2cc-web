@@ -9,14 +9,14 @@
   window.diskStats = { reads: 0, ms: 0, worst: 0 };
 
   function load(file, at) {
-    var t = performance.now(), url = URL.createObjectURL(file.slice(at, at + CHUNK)), ask = new XMLHttpRequest();
+    var t = performance.now(), url = URL.createObjectURL(new Blob(['x', file.slice(at, at + CHUNK)])), ask = new XMLHttpRequest();
     try {
       ask.open('GET', url, false);
       ask.overrideMimeType('text/plain; charset=x-user-defined'); /* bytes as characters */
       ask.send();
     } finally { URL.revokeObjectURL(url); }
-    var text = ask.responseText, data = new Uint8Array(text.length);
-    for (var i = 0; i < data.length; i++) data[i] = text.charCodeAt(i);
+    var text = ask.responseText, data = new Uint8Array(text.length - 1); /* the x keeps a leading FF FE from being read as a byte order mark */
+    for (var i = 0; i < data.length; i++) data[i] = text.charCodeAt(i + 1);
     if (data.length !== Math.min(CHUNK, file.size - at)) throw new Error('short read');
     t = performance.now() - t;
     diskStats.reads++; diskStats.ms += t; diskStats.worst = Math.max(diskStats.worst, t);
