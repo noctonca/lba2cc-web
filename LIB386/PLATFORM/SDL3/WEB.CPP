@@ -9,25 +9,36 @@
 #include <emscripten.h>
 #include <stdio.h>
 
-/* Emscripten's SDL3 port has no folder dialog; the page hands over the game files before
-   the engine starts. Answer "error", as SDL does when it cannot open one. */
-extern "C" void SDL_ShowOpenFolderDialog(SDL_DialogFileCallback callback, void *userdata, SDL_Window *,
-                                         const char *, bool) {
-    SDL_SetError("The browser build has no folder dialog");
-    if (callback)
-        callback(userdata, NULL, -1);
-}
-
 namespace {
-double s_lastYield = 0;
-WebTaskFn s_task = NULL;
 /* A loop that pumps without presenting yields at least this often. */
 const double PUMP_YIELD_MS = 8.0;
+const int MAX_EXIT_HANDLERS = 32;
+
+double s_lastYield = 0;
+bool s_vsync = true;
+bool s_exiting = false;
+void (*s_exitHandlers[MAX_EXIT_HANDLERS])(void);
+int s_exitHandlerCount = 0;
+/* The engine's own time, without the browser's: for the page's tests. */
+double s_busy = 0;
+int s_frames = 0;
 } // namespace
 
 // clang-format off
+/* The browser's next frame. A hidden page gets none, so there the loop goes on by timer:
+   the engine must see that it lost the focus and stop its clock. */
 EM_ASYNC_JS(void, Web_NextFrame, (), {
-    await new Promise((done) => requestAnimationFrame(() => done()));
+    await new Promise((done) => {
+        if (document.hidden) { setTimeout(done, 100); return; }
+        let frame = 0;
+        const go = () => {
+            cancelAnimationFrame(frame);
+            document.removeEventListener("visibilitychange", go);
+            done();
+        };
+        frame = requestAnimationFrame(go);
+        document.addEventListener("visibilitychange", go);
+    });
 });
 EM_ASYNC_JS(void, Web_Sleep, (int ms), {
     await new Promise((done) => setTimeout(done, ms));
@@ -40,53 +51,55 @@ EM_ASYNC_JS(void, Web_Turn, (), {
         c.port2.postMessage(0);
     });
 });
-// clang-format on
-
-/* The engine's own time, without the browser's: for the page's tests. */
-static double s_busy = 0;
-static int s_frames = 0;
-static void Yielding(void) { s_busy += emscripten_get_now() - s_lastYield; }
-extern "C" EMSCRIPTEN_KEEPALIVE double Web_BusyMs(void) { return s_busy; }
-extern "C" EMSCRIPTEN_KEEPALIVE int Web_Frames(void) { return s_frames; }
-
-static void Resumed(void) {
-    s_lastYield = emscripten_get_now();
-    if (s_task)
-        s_task();
-}
-
-// clang-format off
-EM_JS(void, Web_AskFullscreen, (int on), { if (Module["setFullscreen"]) Module["setFullscreen"](!!on); });
+EM_JS(int, Web_TouchPoints, (), { return navigator.maxTouchPoints > 0 ? 1 : 0; });
+EM_JS(void, Web_TellPageMessage, (const char *text), { if (Module["gameMessage"]) Module["gameMessage"](UTF8ToString(text)); });
 EM_JS(void, Web_TellPageOver, (int code), { if (Module["gameOver"]) Module["gameOver"](code); });
-EM_JS(int, Web_PageFullscreen, (), { return typeof document !== "undefined" && document.fullscreenElement ? 1 : 0; });
-EM_JS(int, Web_TouchPoints, (), { return typeof navigator !== "undefined" && navigator.maxTouchPoints > 0 ? 1 : 0; });
 // clang-format on
 
-extern "C" {
-/* Every exit() in the engine (cmake/web.cmake wraps it). The runtime outlives the game,
-   so no atexit handler runs: stop the sound, write out the files and tell the page. */
-void __real_exit(int code) __attribute__((noreturn));
-void __wrap_exit(int code) __attribute__((noreturn));
-void __wrap_exit(int code) {
-    SDL_Quit();
-    fflush(NULL);
-    Web_TellPageOver(code);
-    __real_exit(code);
-}
-void Web_SetFullscreen(bool fullscreen) { Web_AskFullscreen(fullscreen); }
-bool Web_IsFullscreen(void) { return Web_PageFullscreen() != 0; }
-bool Web_HasTouch(void) { return Web_TouchPoints() != 0; }
+static void Yielding(void) { s_busy += emscripten_get_now() - s_lastYield; }
+static void Resumed(void) { s_lastYield = emscripten_get_now(); }
 
-void Web_SetTask(WebTaskFn task) { s_task = task; }
-
-void Web_Presented(bool vsync) {
+static void Presented(void) {
     Yielding();
     s_frames++;
-    if (vsync)
+    if (s_vsync)
         Web_NextFrame();
     else
         Web_Turn();
     Resumed();
+}
+
+extern "C" {
+EMSCRIPTEN_KEEPALIVE double Web_BusyMs(void) { return s_busy; }
+EMSCRIPTEN_KEEPALIVE int Web_Frames(void) { return s_frames; }
+
+/* The page calls this when it is hidden or closed: there may be no later moment. */
+EMSCRIPTEN_KEEPALIVE void Web_Suspend(void) {
+    if (!s_exiting)
+        Platform_NotifySuspend();
+}
+
+bool Web_Init(void) {
+    /* This file does the yielding; SDL's own would add a second one to every swap. */
+    SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
+    /* SDL's renderer has no vsync to ask for here and imitates one with a busy wait;
+       Presented waits for the browser's frame instead. */
+    SDL3_SetVSync(false);
+    return SDL3_Init();
+}
+
+bool Web_HasTouch(void) { return Web_TouchPoints() != 0; }
+void Web_SetVSync(bool enabled) { s_vsync = enabled; }
+
+bool Web_Present(const PlatformFrame *frame) {
+    const bool presented = SDL3_Present(frame);
+    Presented();
+    return presented;
+}
+
+void Web_GLSwap(void) {
+    SDL3_GLSwap();
+    Presented();
 }
 
 void Web_Pump(void) {
@@ -99,14 +112,52 @@ void Web_Pump(void) {
 }
 
 void Web_Delay(uint32_t ms) {
-    /* Long waits come back often enough to keep the music fed. */
-    const double end = emscripten_get_now() + ms;
     Yielding();
-    do {
-        const double left = end - emscripten_get_now();
-        Web_Sleep(left > 50 ? 50 : left > 0 ? (int)left
-                                            : 0);
-        Resumed();
-    } while (emscripten_get_now() < end);
+    Web_Sleep((int)ms);
+    Resumed();
+}
+
+bool Web_MessageBox(PlatformMessageKind, const char *, const char *message) {
+    Web_TellPageMessage(message);
+    return true;
+}
+
+/* Emscripten's SDL3 port has no folder dialog; the page hands over the game files before
+   the engine starts. Answer "error", as SDL does when it cannot open one. */
+void SDL_ShowOpenFolderDialog(SDL_DialogFileCallback callback, void *userdata, SDL_Window *,
+                              const char *, bool) {
+    SDL_SetError("The browser build has no folder dialog");
+    if (callback)
+        callback(userdata, NULL, -1);
+}
+
+/* A page is no terminal, though Emscripten says so of its console: the log then marks its
+   errors in words, and a failure to start reaches Web_MessageBox. */
+int isatty(int) { return 0; }
+
+/* Emscripten's own suspends the C stack, which Web_Suspend must not do while the stack is
+   already suspended. Nothing is lost: the page stores /user after every closed file. */
+int fsync(int) { return 0; }
+
+/* The runtime outlives the game, and Emscripten then drops atexit() handlers. The engine
+   saves its settings and closes its log in them, so cmake/web.cmake sends atexit() and
+   exit() here and they run as on any other platform. */
+int __wrap_atexit(void (*handler)(void)) {
+    if (s_exitHandlerCount == MAX_EXIT_HANDLERS)
+        return -1;
+    s_exitHandlers[s_exitHandlerCount++] = handler;
+    return 0;
+}
+
+void __real_exit(int code) __attribute__((noreturn));
+void __wrap_exit(int code) __attribute__((noreturn));
+void __wrap_exit(int code) {
+    s_exiting = true;
+    while (s_exitHandlerCount > 0)
+        s_exitHandlers[--s_exitHandlerCount]();
+    SDL_Quit();
+    fflush(NULL);
+    Web_TellPageOver(code);
+    __real_exit(code);
 }
 }

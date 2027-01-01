@@ -196,11 +196,10 @@ static void ProducerEnd(ProducerData *d, bool failed) {
 }
 
 #ifdef LBA2_AIL_NO_THREADS
-/* No threads in this build: the platform calls the producer between frames. */
-extern "C" void Web_SetTask(void (*task)(void)); // LIB386/PLATFORM/SDL3/WEB.CPP
+/* No threads in this build: the device asks for the music when it runs low. */
 static ProducerData *pumped = NULL;
-static void PumpProducer(void) {
-    int left = 64; // a frame never spends more than this many batches on music
+static void AILCALL PumpProducer(void *, AILAudioStream *, int, int) {
+    int left = 64; // one call never spends more than this many batches
     while (pumped && left-- > 0) {
         int result = ProducerStep(pumped, SourceFrameBytes(pumped->source));
         if (result > 0)
@@ -212,6 +211,9 @@ static void PumpProducer(void) {
         }
     }
 }
+static const AILAudioCallback MUSIC_CALLBACK = PumpProducer;
+#else
+static const AILAudioCallback MUSIC_CALLBACK = NULL;
 #endif
 
 static int AILCALL ProducerThread(void *userdata) {
@@ -303,7 +305,7 @@ static bool StartProducer(MusicSource *source, S32 baseFrame, const char *name, 
         return true;
     }
     if (first > 0)
-        stream = AILAudio_Open(&source->spec, NULL, NULL);
+        stream = AILAudio_Open(&source->spec, MUSIC_CALLBACK, NULL);
     if (first <= 0 || !stream) {
         if (first == 0)
             AIL_SetError("Music track has no playable frames");
@@ -329,7 +331,6 @@ static bool StartProducer(MusicSource *source, S32 baseFrame, const char *name, 
     AIL_AtomicSet(&decodeActive, 1);
 #ifdef LBA2_AIL_NO_THREADS
     pumped = d;
-    Web_SetTask(PumpProducer);
     return true;
 #endif
     decodeWake = AIL_CreateSemaphore(0);

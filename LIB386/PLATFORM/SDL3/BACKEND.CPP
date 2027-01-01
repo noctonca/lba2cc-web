@@ -14,12 +14,13 @@ PlatformInterface Interface() {
     /* Always fullscreen, so not windowed. The touch overlay is Android's, on
        SDL's finger events; it hides itself while a controller is connected. */
     api.capabilities.touch_overlay = true;
+#elif defined(__EMSCRIPTEN__)
+    /* Not windowed: fullscreen is the page's, so the menu has no row for it. */
+    api.capabilities.keyboard = true;
+    api.capabilities.touch_overlay = Web_HasTouch();
 #else
     api.capabilities.windowed = true;
     api.capabilities.keyboard = true;
-#endif
-#ifdef __EMSCRIPTEN__
-    api.capabilities.touch_overlay = Web_HasTouch();
 #endif
     api.system.set_app_metadata = SDL3_SetAppMetadata;
     api.system.init = SDL3_Init;
@@ -98,8 +99,13 @@ PlatformInterface Interface() {
     api.host.get_clipboard = SDL_GetClipboardText;
     api.host.free_memory = SDL_free;
 #ifdef __EMSCRIPTEN__
+    api.system.init = Web_Init;
     api.system.delay_ms = Web_Delay;
     api.events.pump = Web_Pump;
+    api.window.set_vsync = Web_SetVSync;
+    api.window.present = Web_Present;
+    api.gl.swap = Web_GLSwap;
+    api.host.message_box = Web_MessageBox;
 #endif
     return api;
 }

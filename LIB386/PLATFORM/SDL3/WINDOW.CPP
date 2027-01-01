@@ -109,6 +109,10 @@ bool PresentTexture(void) {
 }
 
 bool CoerceFullscreen(bool fullscreen) {
+#ifdef __EMSCRIPTEN__
+    /* The page around the canvas goes fullscreen, on a press of its own button. */
+    return false;
+#endif
     return g_platform.capabilities.windowed ? fullscreen : true;
 }
 

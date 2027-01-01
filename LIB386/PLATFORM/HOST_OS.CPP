@@ -166,8 +166,7 @@ int32_t HostOs_RAM(void) {
         ErrnoFail("sysctl memory size", NULL);
         return 0;
     }
-#else
-#ifdef __EMSCRIPTEN__
+#elif defined(__EMSCRIPTEN__)
     return 0; /* a browser does not say */
 #else
     struct sysinfo info;
@@ -176,7 +175,6 @@ int32_t HostOs_RAM(void) {
         return 0;
     }
     bytes = (uint64_t)info.totalram * info.mem_unit;
-#endif
 #endif
     const uint64_t mb = bytes / (1024 * 1024);
     return mb > INT_MAX ? INT_MAX : (int32_t)mb;
