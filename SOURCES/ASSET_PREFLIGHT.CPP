@@ -76,21 +76,13 @@ extern "C" int AssetPreflight(void) {
         }
     }
 
-    /* video.hqr lives in video/ (GetMoviePath), not the root. Required in a
-     * retail build, where InitAcf() hard-fails without it. (When retail
-     * cutscene playback degrades gracefully it moves to the optional set.) */
+    /* video.hqr lives in video/ (GetMoviePath), not the root. The demo has none, and a
+     * device short of space may leave it out: InitAcf() then runs without cutscenes. */
     GetMoviePath(path, ADELINE_MAX_PATH, VIDEO_HQR_NAME);
     if (!fileExists(path)) {
-#ifdef DEMO
-        /* No demo install has cutscenes, so InitAcf() degrades instead. */
         Log_Warn("optional asset missing: %s in video/ (no cutscenes)",
                  shippedName(VIDEO_HQR_NAME));
         ++missingOpt;
-#else
-        Log_Error("missing required asset: %s in video/",
-                  shippedName(VIDEO_HQR_NAME));
-        ++missingReq;
-#endif
     }
 
     const int nOpt = (int)(sizeof kOptionalHqr / sizeof kOptionalHqr[0]);

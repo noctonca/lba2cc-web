@@ -95,15 +95,11 @@ void InitAcf(void) {
 
     GetMoviePath(PathAcf, ADELINE_MAX_PATH, VIDEO_HQR_NAME);
     if (!ExistsFileOrDir(PathAcf)) {
-#ifdef DEMO
-        /* The demo install ships no video/ -- retail's bank alone is bigger
-           than the whole demo. Run without cutscenes rather than refusing to
-           boot; PlayAcf() below no-ops while PathAcf is empty. */
-        Log_Warn("no %s: the demo runs without cutscenes", VIDEO_HQR_NAME);
+        /* The demo ships no video/, and the bank is two fifths of a full install. Run
+           without cutscenes rather than refusing to boot; PlayAcf() below no-ops while
+           PathAcf is empty. */
+        Log_Warn("no %s: the game runs without cutscenes", VIDEO_HQR_NAME);
         PathAcf[0] = '\0';
-#else
-        TheEndCheckFile(PathAcf);
-#endif
     }
 
     GetResPath(tmpFilePath, ADELINE_MAX_PATH, RESS_HQR_NAME);

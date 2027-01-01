@@ -104,15 +104,9 @@ static void test_required_missing(void) {
     del(SPRITES_HQR_NAME);
     del("video/" VIDEO_HQR_NAME);
     int r = run_preflight(g_log, sizeof g_log);
-#ifdef DEMO
-    /* No demo install ships cutscenes, so a missing video.hqr is a warning and
-       sprites.hqr is the only thing that blocks the boot. */
+    /* Without the films the game still runs, so sprites.hqr alone blocks the boot. */
     ASSERT_EQ_INT(1, r);
     ASSERT_TRUE(strstr(g_log, "optional asset missing: VIDEO.HQR") != NULL);
-#else
-    ASSERT_EQ_INT(2, r);
-    ASSERT_TRUE(strstr(g_log, "missing required asset: VIDEO.HQR in video/") != NULL);
-#endif
     ASSERT_TRUE(strstr(g_log, "missing required asset: SPRITES.HQR") != NULL);
     touch(SPRITES_HQR_NAME); /* restore (video restored by next test) */
 }
@@ -124,7 +118,7 @@ static void test_video_resolved_in_video_dir(void) {
     touch("video/" VIDEO_HQR_NAME);
     int r = run_preflight(g_log, sizeof g_log);
     ASSERT_EQ_INT(0, r);
-    ASSERT_TRUE(strstr(g_log, "missing required asset: VIDEO.HQR") == NULL);
+    ASSERT_TRUE(strstr(g_log, "VIDEO.HQR") == NULL);
 }
 
 static void test_any_spelling_is_found(void) {

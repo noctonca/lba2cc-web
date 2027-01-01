@@ -397,10 +397,10 @@ as `MUSIC/*.WAV` where a modern retail tree ships `.ogg`, but the filenames are 
 `ListJingle` either way, so the normal music path plays them with no special case. `SCRSHOT.HQR` is
 the one bank the demo adds, holding the marketing stills its slideshow shows.
 
-Two of those gaps are load-bearing and the demo build accounts for them: `LBA2.HQR` is the marker
-that identifies a resource directory, so the demo build looks for `RESS.HQR` instead, and
-`VIDEO.HQR` is required at boot, so the demo build warns and runs without cutscenes. Retail's movie
-bank alone is larger than the whole 17 MB demo, which is why no demo install has one.
+One of those gaps is load-bearing and the demo build accounts for it: `LBA2.HQR` is the marker that
+identifies a resource directory, so the demo build looks for `RESS.HQR` instead. `VIDEO.HQR` is not:
+any copy without it warns at boot and runs without cutscenes. Retail's movie bank alone is larger
+than the whole 17 MB demo, which is why no demo install has one.
 
 Behaviour that differs from retail, all of it original:
 
