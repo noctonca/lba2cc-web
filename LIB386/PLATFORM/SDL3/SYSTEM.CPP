@@ -31,7 +31,13 @@ void SDL3_SetAppMetadata(const char *name, const char *version, const char *iden
     if (!SDL_SetAppMetadata(name, version, identifier))
         Platform_Log(PLATFORM_LOG_WARN, "Unable to set the app metadata: %s", SDL_GetError());
 }
-bool SDL3_Init(void) { return SDL_Init(0); }
+bool SDL3_Init(void) {
+#ifdef __EMSCRIPTEN__
+    /* WEB.CPP does the yielding; SDL's own would add a second one to every swap. */
+    SDL_SetHint(SDL_HINT_EMSCRIPTEN_ASYNCIFY, "0");
+#endif
+    return SDL_Init(0);
+}
 void SDL3_ClearError(void) { SDL_ClearError(); }
 
 bool SDL3_SetHeadless(void) {

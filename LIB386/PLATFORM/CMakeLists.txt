@@ -132,6 +132,9 @@ set(_PLATFORM_SOURCES
     SDL3/INPUT.CPP
     SDL3/WINDOW.CPP
     SDL3/HOST.CPP)
+if(EMSCRIPTEN)
+    list(APPEND _PLATFORM_SOURCES SDL3/WEB.CPP)
+endif()
 
 # The SDL3 GPU renderer: an SDL3 client by nature, so it lives in this backend
 # and the engine reaches it through window.gpu_renderer.

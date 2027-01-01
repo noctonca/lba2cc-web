@@ -1,4 +1,7 @@
 #include "PRIVATE.H"
+#ifdef __EMSCRIPTEN__
+#include "WEB.H"
+#endif
 
 namespace {
 PlatformInterface Interface() {
@@ -14,6 +17,9 @@ PlatformInterface Interface() {
 #else
     api.capabilities.windowed = true;
     api.capabilities.keyboard = true;
+#endif
+#ifdef __EMSCRIPTEN__
+    api.capabilities.touch_overlay = Web_HasTouch();
 #endif
     api.system.set_app_metadata = SDL3_SetAppMetadata;
     api.system.init = SDL3_Init;
@@ -91,6 +97,10 @@ PlatformInterface Interface() {
     api.host.set_clipboard = SDL_SetClipboardText;
     api.host.get_clipboard = SDL_GetClipboardText;
     api.host.free_memory = SDL_free;
+#ifdef __EMSCRIPTEN__
+    api.system.delay_ms = Web_Delay;
+    api.events.pump = Web_Pump;
+#endif
     return api;
 }
 } // namespace

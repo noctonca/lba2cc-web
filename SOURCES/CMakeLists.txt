@@ -7,9 +7,17 @@ if(WIN32)
 endif()
 
 set(EMBEDDED_LBA2_CFG_CPP ${CMAKE_BINARY_DIR}/SOURCES/embedded_lba2_cfg_data.cpp)
+set(EMBEDDED_LBA2_CFG_SOURCE ${CMAKE_SOURCE_DIR}/SOURCES/LBA2.CFG)
+if(EMSCRIPTEN)
+    # A browser gives fullscreen only on a player's press, so a first run starts windowed.
+    file(READ ${EMBEDDED_LBA2_CFG_SOURCE} _cfg)
+    string(REPLACE "DisplayFullScreen: 1" "DisplayFullScreen: 0" _cfg "${_cfg}")
+    set(EMBEDDED_LBA2_CFG_SOURCE ${CMAKE_BINARY_DIR}/SOURCES/web_lba2.cfg)
+    file(WRITE ${EMBEDDED_LBA2_CFG_SOURCE} "${_cfg}")
+endif()
 add_custom_command(
     OUTPUT ${EMBEDDED_LBA2_CFG_CPP}
-    COMMAND ${CMAKE_COMMAND} "-DINPUT=${CMAKE_SOURCE_DIR}/SOURCES/LBA2.CFG"
+    COMMAND ${CMAKE_COMMAND} "-DINPUT=${EMBEDDED_LBA2_CFG_SOURCE}"
             "-DOUTPUT=${EMBEDDED_LBA2_CFG_CPP}" -P
             ${CMAKE_SOURCE_DIR}/cmake/embed_lba2_cfg.cmake
     DEPENDS ${CMAKE_SOURCE_DIR}/SOURCES/LBA2.CFG ${CMAKE_SOURCE_DIR}/cmake/embed_lba2_cfg.cmake
@@ -232,6 +240,9 @@ target_include_directories(${LBA2_EXECUTABLE_NAME} PRIVATE
 target_compile_definitions(${LBA2_EXECUTABLE_NAME} PRIVATE ONE_GAME_DIRECTORY LBA_GAME CDROM
         $<$<STREQUAL:${MVIDEO_BACKEND},null>:USE_MVIDEO_NULL>
         $<$<STREQUAL:${MVIDEO_BACKEND},smacker>:USE_MVIDEO_SMACKER>)
+if(EMSCRIPTEN)
+    include(${CMAKE_SOURCE_DIR}/cmake/web.cmake)
+endif()
 if(NINTENDO_SWITCH)
     include(${CMAKE_SOURCE_DIR}/cmake/switch-package.cmake)
 endif()
