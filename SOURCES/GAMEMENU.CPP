@@ -21,6 +21,7 @@
 #include "MESSAGE.H"
 #include "IMAGE_LOAD.H"
 #include "MENU_LABELS.H"
+#include "PLAYACF.H" /* Acf_HasMovies */
 
 #include <FILEIO/SAVEPNG.H>
 #include <SVGA/SCREEN.H>
@@ -4329,6 +4330,27 @@ S32 IsExistSavedGame(void) {
         0, 74,  // Options
         0, 75,  // Quitter
 */
+/* Keeps what is on the screen for `ms`, or until a press; then lets go of that press. */
+static void HoldForPress(S32 ms) {
+    S32 timer;
+    ManageTime();
+    timer = TimerRefHR + ms;
+    while (TimerRefHR <= timer AND !MyKey
+                             AND !(Input & (I_FIRE | I_ACTION | I_MENUS))) {
+        /* A wait on the game clock that draws nothing has no clock of its own under
+           --fixed-dt, where time comes from the tick advance in Control_TickHook and
+           a modal loop never reaches it: ManageTime() reads the same virtual time
+           forever and the wait cannot end. The polled form because this loop calls
+           MyGetInput() every iteration, which is what keeps it moving under a
+           recorder-held clock; the unpolled Timer_FixedDtPump() would mint a second
+           step there and sleep for it. Inert in ordinary play. See docs/TIMING.md. */
+        Timer_FixedDtPumpPolled();
+        ManageTime();
+        MyGetInput();
+    }
+    InitWaitNoInput(I_FIRE | I_ACTION | I_MENUS);
+}
+
 // Post-save success cue: positive chime + brief centred message overlay.
 // Shared by the regular save (case 73) and debug bug-save (case 2001) paths
 // in MainGameMenu. Up to ~1 second on screen — skippable by any fire / action
@@ -4349,25 +4371,7 @@ static void ShowSaveConfirmation(enum MenuLocalizedLabel label) {
         DrawSingleString((S32)ModeDesiredX / 2, (S32)ModeDesiredY / 2, savedMsg);
     }
     BoxStaticFullflip();
-    {
-        S32 timer;
-        ManageTime();
-        timer = TimerRefHR + 1000;
-        while (TimerRefHR <= timer AND !MyKey
-                                 AND !(Input & (I_FIRE | I_ACTION | I_MENUS))) {
-            /* A wait on the game clock that draws nothing has no clock of its own under
-               --fixed-dt, where time comes from the tick advance in Control_TickHook and
-               a modal loop never reaches it: ManageTime() reads the same virtual time
-               forever and the wait cannot end. The polled form because this loop calls
-               MyGetInput() every iteration, which is what keeps it moving under a
-               recorder-held clock; the unpolled Timer_FixedDtPump() would mint a second
-               step there and sleep for it. Inert in ordinary play. See docs/TIMING.md. */
-            Timer_FixedDtPumpPolled();
-            ManageTime();
-            MyGetInput();
-        }
-    }
-    InitWaitNoInput(I_FIRE | I_ACTION | I_MENUS);
+    HoldForPress(1000);
 }
 
 // Non-static entry so the in-game quick-save (PERSO.CPP) can show the same
@@ -4777,6 +4781,40 @@ void GameMenu_ZoomLoaded(S32 y) {
 
 S32 GameInProgress = FALSE;
 
+#ifndef DEMO
+static void DrawCentredLabel(S32 y, enum MenuLocalizedLabel label) {
+    char text[256];
+    CopyUtf8ToCp850(text, sizeof text, GetLocalizedMenuLabel(label));
+    DrawSingleString((S32)ModeDesiredX / 2, y, text);
+}
+
+/* Says once, before the title, that the movies are missing: the log alone would leave a player
+   with a broken copy wondering where they went. Said again if they come back and go again. */
+static void TellMoviesMissing(void) {
+    const S32 missing = !Acf_HasMovies();
+
+    if (missing == MoviesMissingTold)
+        return;
+    MoviesMissingTold = missing;
+    WriteConfigValue("MoviesMissingTold", missing);
+    if (!missing)
+        return;
+
+    Log_Info("Movies     missing, and the player was told");
+    if (!FlagBlackPal)
+        FadeToBlack(PtrPalNormal);
+    Cls();
+    DrawCentredLabel((S32)ModeDesiredY / 2 - HAUTEUR_STANDARD / 2, MENU_LABEL_MOVIES_MISSING);
+    DrawCentredLabel((S32)ModeDesiredY / 2 + HAUTEUR_STANDARD / 2, MENU_LABEL_MOVIES_SKIPPED);
+    BoxStaticFullflip();
+    FadeToPal(PtrPalNormal);
+    HoldForPress(6000);
+    FadeToBlack(PtrPalNormal);
+    Cls();
+    BoxStaticFullflip();
+}
+#endif
+
 /* `resumeInGame` enters with a session the caller has already loaded and started, and
    goes straight to gameplay: the loop below is what makes a menu a pause rather than the
    end of the run, because MainLoop returns when the player opens one and this re-enters
@@ -4848,6 +4886,9 @@ S32 MainGameMenu(S32 load, S32 resumeInGame) {
         gogame = TRUE;
         firstloop = FALSE;
     } else {
+#ifndef DEMO
+        TellMoviesMissing();
+#endif
         Image_LoadStretched(tmpFilePathScreen, Screen, PCR_MENU);
         s_titleBehind = TRUE;
         CopyScreen(Screen, Log);

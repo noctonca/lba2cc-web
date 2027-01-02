@@ -90,6 +90,8 @@ U8 *BufferSmack; // initialisé dans MEM.CPP
 \***************************************************************************/
 
 //---------------------------------------------------------------------------
+S32 Acf_HasMovies(void) { return PathAcf[0] != '\0'; }
+
 void InitAcf(void) {
     char tmpFilePath[ADELINE_MAX_PATH];
 

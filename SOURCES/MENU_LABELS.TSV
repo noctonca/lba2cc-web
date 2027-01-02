@@ -24,6 +24,8 @@ MENU_LABEL_CONTROLLER	Controls	Contrôles	Steuerung	Controles	Controlli	Controle
 MENU_LABEL_GAME_CONTROLLER	Configure gamepad	Configuration manette	Gamepad konfigurieren	Configurar mando	Configura gamepad	Configurar gamepad
 MENU_LABEL_GAME_SAVED	Game saved	Partie sauvegardée	Spiel gespeichert	Partida guardada	Partita salvata	Jogo salvo
 MENU_LABEL_BUG_SAVED	Bug saved	Bug sauvegardé	Fehler gespeichert	Error guardado	Bug salvato	Erro salvo
+MENU_LABEL_MOVIES_MISSING	VIDEO.HQR was not found.	VIDEO.HQR est introuvable.	VIDEO.HQR wurde nicht gefunden.	No se encontró VIDEO.HQR.	VIDEO.HQR non trovato.	VIDEO.HQR não foi encontrado.
+MENU_LABEL_MOVIES_SKIPPED	The game goes on without movies.	Le jeu continue sans les vidéos.	Das Spiel läuft ohne Videos.	El juego sigue sin los vídeos.	Il gioco continua senza i video.	O jogo continua sem os vídeos.
 MENU_LABEL_SAVE_FAILED	Save failed	Échec de la sauvegarde	Speichern fehlgeschlagen	Error al guardar	Salvataggio non riuscito	Falha ao salvar
 MENU_LABEL_RES_TITLE	Resolution changed	Résolution modifiée	Auflösung geändert	Resolución cambiada	Risoluzione modificata	Resolução alterada
 MENU_LABEL_RES_NOW_AT	Now running at %ux%u.	Affichage en %ux%u.	Läuft jetzt mit %ux%u.	Funcionando a %ux%u.	In esecuzione a %ux%u.	Em execução a %ux%u.

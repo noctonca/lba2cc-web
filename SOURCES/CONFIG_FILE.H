@@ -17,6 +17,10 @@
 /* Boot: parse the cfg and apply every key to its live global. */
 extern void ReadConfigFile(void);
 
+/* Whether the player has been told that VIDEO.HQR is missing (MoviesMissingTold). Read here,
+ * written by the title menu when it tells them. */
+extern S32 MoviesMissingTold;
+
 /* Persist the current settings. Also called mid-run by the options menu and by
  * a resolution switch, so it rewrites rather than appends. Values a per-run
  * override is currently forcing are written back at their stored preference, and

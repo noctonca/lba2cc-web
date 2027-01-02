@@ -564,6 +564,8 @@ static void WriteHandKey(S32 k) {
     DefFileBufferWriteString(HandKeys[k], value);
 }
 
+S32 MoviesMissingTold = FALSE;
+
 void ReadConfigFile(void) {
     const char *ptr;
 
@@ -677,6 +679,8 @@ void ReadConfigFile(void) {
         }
         Distrib_SetShowSplash(showSplash);
     }
+
+    MoviesMissingTold = DefFileBufferReadValueDefault("MoviesMissingTold", 0) != 0;
 
     Settings_ReadConfig(MouseSettings, MOUSE_SETTING_COUNT);
     FollowCam_ReadConfig();

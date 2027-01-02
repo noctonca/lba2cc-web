@@ -146,6 +146,7 @@ suite still passes, since CI cannot say so.
 | [test_menu_size.sh](test_menu_size.sh) | medium | The new menu grows with the screen (SOURCES/UI_CANVAS.CPP): a 960x540 composition on a screen 3:2 or wider, the 640x480 column on any other, as large as it fits. | - |
 | [test_menu_stick.sh](test_menu_stick.sh) | small | The left stick steps a row of the new menu once a push, as it springs back too. | save fixture |
 | [test_menu_system_row.sh](test_menu_system_row.sh) | medium | The Menu system row (docs/plan/MENU_PLAN.md, open question 19): the last row of today's Options and of the new menu's Language and interface. | - |
+| [test_missing_movies.sh](test_missing_movies.sh) | small | A copy of the game without VIDEO.HQR runs without its movies, and tells the player once. | - |
 | [test_mouse_capture.sh](test_mouse_capture.sh) | small | The mouse camera's relative mode must end when the camera stops asking for it. | - |
 | [test_move_framerate.sh](test_move_framerate.sh) | small | High-frame-rate movement invariance (issue #358). | save fixture |
 | [test_move_substep.sh](test_move_substep.sh) | small | Low-frame-rate movement invariance (issue #358, phase 2). | save fixture |

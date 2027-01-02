@@ -103,6 +103,7 @@ lba2.cfg stores user preferences and last-save info. Read at startup, written at
 | CompressSave | int | 0, 1 | 1 | 0=uncompressed saves, 1=compressed |
 | Version | int | 0–5, distributor ID | 0 (UNKNOWN_VERSION) | Which publisher's edition this is (`DistribVersion`): Activision, EA, Virgin, regional variants. Installer-written; set via the `distrib` console command. See [VERSIONS.md](VERSIONS.md) |
 | Version_US | int | any | -1 when absent | Read into `Version_US` and never used anywhere. Unrelated to `Version`. See [VERSIONS.md](VERSIONS.md#version_us) |
+| MoviesMissingTold | int | 0, 1 | 0 | 1 once the player has been told, before the title menu, that `VIDEO.HQR` is missing. Back to 0 when it is there again, so a later loss is told too. Not a setting |
 | ShowDistribLogo | int | 0, 1 | 1 when `Version` is declared, 0 when it is not | Whether the publisher splash is drawn. Set via the `distrib logo` console command. The default is derived rather than stored, because a release that declares nothing ships no publisher branding either and a value read off the data is not grounds for showing one. Read only, never written back. See [VERSIONS.md](VERSIONS.md) |
 | Language | string | English, Français, Deutsch, Español, Italiano, Portugues | English | Must match `TabLanguage[]` exactly (case-insensitive) |
 | LanguageCD | string | Same as Language, or None | English | Voice language; only used with CDROM build. None or empty: no voices. A language the copy has no voices for, or a name not recognised, speaks the first language it has |
@@ -193,6 +194,7 @@ the default over it. The console's `key` command takes the same names.
 
 | Key | Purpose | Source | Menu |
 |-----|---------|--------|------|
+| MoviesMissingTold | The notice about a missing `VIDEO.HQR` has been shown | ReadConfigFile / title menu | (none) |
 | MenuMouse | Optional mouse UX in game menus (`FlagMenuMouse` in code). Default 1 (on). Set 0 to match classic keyboard/joystick-only menus. See [MENU.md](MENU.md) | ReadConfigFile / WriteConfigFile | Options → Advanced options |
 | FollowCamera | Auto camera for exterior scenes (0=original, 1=auto). Community addition, not in original game; menu label is "Outdoors: Auto" / "Outdoors: Original" | ReadConfigFile / WriteConfigFile | Options → Advanced options → Camera |
 | TextureFilter, DitherShading | Software-rasterizer smoothing, both off by default. Console cvars `gfx_texfilter` / `gfx_dither` | ReadConfigFile / WriteConfigFile | Options → Display |

@@ -32,6 +32,8 @@ extern Func_CopyFrameDoubleXY *CopyFrameDoubleXY;
 
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 extern void InitAcf(void);
+/* FALSE when this copy of the game has no VIDEO.HQR; known once InitAcf has run. */
+extern S32 Acf_HasMovies(void);
 extern void ResetAcfList(void);
 //▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 extern char *GetAcfName(char *name, S32 size);
