@@ -1,6 +1,6 @@
 # LBA2 Classic Community in a web browser
 
-An experimental build for WebAssembly. A page asks for the folder the game is
+A build for WebAssembly. A page asks for the folder the game is
 installed in, and the game runs in the browser on those files. No game data is
 served and nothing is uploaded.
 
@@ -33,7 +33,8 @@ its source.
   copied into memory. Films, voices and disc images stay on disk and are read as
   the game asks (`diskfile.js`).
 - **Saves and settings** are in the browser's storage for the site (the user folder,
-  `/lba2cc-user`). The page backs up and restores them as a `.zip`. Only one tab can
+  `/lba2cc-user`). The page exports them as a `.zip`, and imports such a
+  `.zip`, a zipped user folder of another version, or `.lba` and `lba2.cfg` files. Only one tab can
   have the game open: each writes back its whole set, so two would undo each other.
 - **Arguments for tests**, on localhost only: `?arg=` adds one command-line argument, repeatable,
   and `?env=NAME=VALUE` an environment variable.
@@ -44,11 +45,14 @@ for Node on the real file system, which runs `tests/automation`.
 ## Limits
 
 - **A browser may clear its storage.** Safari does after seven days of use
-  without a visit to the site. Back up the saves from the page.
+  without a visit to the site. Export the saves from the page.
 - **No rounding modes.** WebAssembly always rounds to nearest, and the polygon
   fillers want rounding toward zero. `POLYREAL.H` truncates its conversions by
   hand; the divisions still round to nearest, so a few pixels differ.
 - **The software renderer only.** The OpenGL renderer does not start yet.
 - **WebGL is used when the browser allows it.** Some refuse it or ask first
   (LibreWolf); the game then draws on a plain 2D canvas.
-- **Fullscreen** is the page's button, not a row in the menu, and iPhones have none.
+- **Fullscreen** is the page's, not a row in the menu: a button, and on a phone the press on
+  Play. iPhones have none.
+- **The browser says "upload"** when it asks about the game folder. That is its word for
+  letting the page read it; nothing leaves the device.

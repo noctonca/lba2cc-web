@@ -77,20 +77,27 @@
     font: inherit; color: var(--ink-white); text-shadow: var(--shadow-text); background: var(--shade-menu);
     border: var(--frame-line) solid; border-color: var(--frame-light) var(--frame-dark) var(--frame-dark) var(--frame-light);
     border-radius: var(--radius-frame); outline: none; }
-  .row:hover, .row:focus-visible { background:
+  .row:hover, .row:focus-visible, .row.main { background:
       radial-gradient(ellipse 22% 60% at 18% 45%, var(--plasma-lo), transparent 72%),
       radial-gradient(ellipse 26% 70% at 58% 60%, var(--plasma-lo), transparent 72%),
       radial-gradient(ellipse 18% 55% at 86% 40%, var(--plasma-lo), transparent 72%),
       linear-gradient(180deg, var(--plasma-hi), var(--plasma-mid) 45%, var(--plasma-mid) 60%, var(--plasma-hi));
     background-size: 200% 100%, 200% 100%, 200% 100%, 100% 100%; animation: plasma 9s linear infinite; }
-  .row:disabled { cursor: default; color: var(--ink-config-menu); background: var(--shade-menu); animation: none; }
+  /* The one thing to do next is the lit row, as the menu's cursor is. */
+  .row.main { font-size: 1.15em; min-height: 56px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--menu-gap); margin: 4px 0 12px; }
+  .pair .row, .row.small { font-size: 0.85em; min-height: 44px; padding: 8px 8px 6px; }
+  .note { font-size: 0.8em; }
+  .head { color: var(--ink-config-head); text-shadow: var(--shadow-text); font-size: 1em; margin: 22px 0 6px; }
+  .row:disabled { cursor: default; opacity: 0.45; background: var(--shade-menu); animation: none; }
 
   /* The bar: a framed strip over the top of the page. */
   #bar { position: fixed; top: 0; left: 0; right: 0; height: var(--bar); display: flex; align-items: center; gap: 8px;
     padding: 0 10px 0 14px; background: var(--ink-black); border-bottom: var(--frame-line) solid var(--frame-dark); white-space: nowrap; }
   #bar h1 { margin: 0; font-size: 20px; text-shadow: var(--shadow-title); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   #bar .spacer { flex: 1; }
-  #bar .chip { cursor: pointer; }
+  #bar .chip { cursor: pointer; flex: none; }
+  @media (pointer: coarse) { #bar .chip { height: 34px; } }
   #bar .chip:hover, #bar .chip:focus-visible { color: var(--ink-white); outline: none;
     background: linear-gradient(180deg, var(--plasma-hi), var(--plasma-mid) 45%, var(--plasma-mid) 60%, var(--plasma-hi)); }
 
@@ -107,7 +114,11 @@
   #status { min-height: 0; padding: 8px 12px 4px; margin: 0 0 14px; }
   #status:empty { display: none; }
   .foot { color: var(--ink-config-head); margin: 18px 0 0; }
-  @media (max-width: 520px) { body { font-size: 19px; } #bar h1 { font-size: 17px; } .panel { padding: 14px 12px; } }
+  @media (max-width: 520px) { body { font-size: 19px; } #bar h1 { font-size: 17px; } .panel { padding: 14px 12px; } .page { padding: 12px 8px; }
+    body.playing #bar h1 { display: none; } }
+  /* A phone on its side: what to press has to be in sight without scrolling. */
+  @media (max-height: 500px) { body { font-size: 17px; } .page { padding: 8px; } .panel { padding: 10px 14px; } .title { margin-bottom: 6px; }
+    .voice { margin-bottom: 8px; } .row.main { min-height: 46px; } }
   .opt { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; color: var(--ink-config-menu); text-shadow: var(--shadow-text); }
   .opt input[type=checkbox] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--plasma-hi); }
   #status.error { color: var(--frame-alert-light); }
@@ -120,7 +131,7 @@
   <h1>LBA2 Classic Community</h1>
   <span class="spacer"></span>
   <span id="notice" class="alert" role="alert" hidden></span>
-  <button id="export" class="chip" hidden>Back up saves</button>
+  <button id="export" class="chip" hidden>Export saves</button>
   <button id="fullscreen" class="chip" hidden>Fullscreen</button>
 </header>
 
@@ -128,33 +139,51 @@
   <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
 
   <section id="start" class="page"><div class="panel frame">
-    <h2 class="title">Play in the browser</h2>
-    <p class="voice">An experiment: Little Big Adventure 2 (Twinsen's Odyssey) on the community engine, with your
-      own copy of the game. Your files stay on this device. Nothing is uploaded.</p>
+    <h2 class="title">Play LBA2 in the browser</h2>
 
     <div id="first">
-      <p class="voice">Choose the folder the game is installed in, the one with LBA2.HQR or the disc image.</p>
-      <div class="rows"><button class="row" id="pick">Choose the game folder</button></div>
-      <input id="folder" type="file" webkitdirectory multiple>
+      <p class="voice">Little Big Adventure 2 (Twinsen's Odyssey) on the community engine. You need your own copy
+        of the game. It stays on this device: nothing is uploaded.</p>
+      <div class="rows"><button class="row main" id="pick">Choose the game folder</button>
+        <button class="row small" id="pickImage">Choose a disc image</button></div>
+      <p class="voice note">The folder is the one the game is installed in, with LBA2.HQR in it. Your
+        browser may ask to "upload" it: that only lets this page read it. No copy yet? It is on
+        <a href="https://www.gog.com/game/little_big_adventure_2">GOG</a> and
+        <a href="https://store.steampowered.com/app/398000/Little_Big_Adventure_2/">Steam</a>.</p>
     </div>
+    <input id="folder" type="file" webkitdirectory multiple>
+    <!-- The types keep Android from offering the camera, and asking to use it. -->
+    <input id="image" type="file" multiple accept=".gog,.iso,.bin,.img,.cue,.dat,application/octet-stream,application/x-iso9660-image,application/x-cd-image">
 
     <div id="options" hidden>
       <p class="voice" id="found"></p>
-      <label class="opt"><input type="checkbox" id="keep" checked> Keep the game files in this browser for next time</label>
-      <div class="rows"><button class="row" id="go">Play</button><button class="row" id="other">Choose another folder</button></div>
+      <label class="opt"><input type="checkbox" id="keep" autocomplete="off" checked> Keep the game files in this browser for next time</label>
+      <div class="rows"><button class="row main" id="go">Play</button><button class="row small" id="other">Choose another folder</button></div>
     </div>
 
     <div id="again" hidden>
-      <div class="rows"><button class="row" id="play">Play</button><button class="row" id="forget">Forget the stored game files</button></div>
+      <div class="rows"><button class="row main" id="play">Play</button></div>
+    </div>
+
+    <div id="over" hidden>
+      <div class="rows"><button class="row main" id="reload">Play again</button></div>
     </div>
 
     <p id="status" class="voice" role="status"></p>
 
     <div id="savesBox">
-      <p class="voice">Saves and settings are kept in this browser, and a browser may clear them. Safari does after
-        seven days of use without a visit here. Back them up to keep them.</p>
-      <div class="rows"><button class="row" id="import">Restore saves from a backup</button></div>
-      <input id="backup" type="file" multiple accept=".zip,.lba,.LBA">
+      <h3 class="head">Saves and settings</h3>
+      <p class="voice" id="saves">Looking for saves.</p>
+      <div class="pair"><button class="row" id="exportHere" autocomplete="off" disabled>Export</button><button class="row" id="import" autocomplete="off" disabled>Import</button></div>
+      <p class="voice note">They are kept in this browser only. <span id="clears">A browser may clear them</span>, so export them
+        now and then. Import takes an export, or .lba saves and lba2.cfg from another version of the game.</p>
+      <input id="backup" type="file" multiple accept=".zip,.lba,.cfg,application/zip,application/octet-stream">
+    </div>
+
+    <div id="filesBox" hidden>
+      <h3 class="head">Game files</h3>
+      <p class="voice" id="files"></p>
+      <div class="pair"><button class="row" id="change">Choose others</button><button class="row" id="forget">Remove</button></div>
     </div>
     <p class="foot system">Fan-made and unofficial. Source, GPL-2.0: <a href="@SOURCE@">build @COMMIT@</a>, from
       <a href="https://github.com/LBALab/lba2-classic-community">LBA2 Classic Community</a>.</p>

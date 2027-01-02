@@ -7,6 +7,7 @@
 
 #include <SDL3/SDL_dialog.h>
 #include <emscripten.h>
+#include <emscripten/html5.h>
 #include <stdio.h>
 
 namespace {
@@ -136,8 +137,12 @@ void SDL_ShowOpenFolderDialog(SDL_DialogFileCallback callback, void *userdata, S
 int isatty(int) { return 0; }
 
 /* Emscripten's own suspends the C stack, which Web_Suspend must not do while the stack is
-   already suspended. Nothing is lost: the page stores /user after every closed file. */
+   already suspended. Nothing is lost: the page stores the saves after every closed file. */
 int fsync(int) { return 0; }
+
+/* Fullscreen is the page's. SDL leaves it for every windowed window it makes, which would
+   undo what the player's press on Play asked for. */
+EMSCRIPTEN_RESULT emscripten_exit_fullscreen(void) { return EMSCRIPTEN_RESULT_SUCCESS; }
 
 /* The runtime outlives the game, and Emscripten then drops atexit() handlers. The engine
    saves its settings and closes its log in them, so cmake/web.cmake sends atexit() and
