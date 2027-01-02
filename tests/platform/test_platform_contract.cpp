@@ -1356,6 +1356,19 @@ static void test_touch_wake_hold_release_and_reapply() {
     touch.type = PLATFORM_EVENT_FINGER_UP;
     TouchOverlay_HandleEvent(&touch);
     ASSERT_TRUE(!CheckKey(K_DOWN));
+
+    /* ESC is the one that is also a key typed: it skips a film. */
+    touch.type = PLATFORM_EVENT_FINGER_DOWN;
+    touch.tfinger.x = 0.065f;
+    touch.tfinger.y = 0.045f;
+    TouchOverlay_HandleEvent(&touch);
+    ManageKeyboard();
+    ASSERT_TRUE(CheckKey(K_ESC));
+    ASSERT_EQ_INT(K_ESC, Key);
+    touch.type = PLATFORM_EVENT_FINGER_UP;
+    TouchOverlay_HandleEvent(&touch);
+    ManageKeyboard();
+    ASSERT_EQ_INT(0, Key);
     TouchOverlay_Shutdown();
     ASSERT_TRUE(!TouchOverlay_IsSupported());
     ASSERT_EQ_INT(0, TouchOverlay_HandleEvent(&touch));

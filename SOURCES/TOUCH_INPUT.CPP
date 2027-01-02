@@ -347,8 +347,13 @@ void ApplyVirtualKeys(void) {
     }
     for (S32 i = 0; i < NUM_TOUCH_BUTTONS; i++) {
         U32 sc = kButtons[i].scanCode;
-        if (sc < 256 && s_virtual_keys[sc])
+        if (sc < 256 && s_virtual_keys[sc]) {
             TabKeys[sc] |= 0x80;
+            /* ESC alone is also a key typed, as from a keyboard: a film and the other
+               screens that wait for MyKey are left with it. */
+            if (kButtons[i].id == BTN_ESC && Key == 0)
+                Key = (S32)sc;
+        }
     }
 }
 
